@@ -39,3 +39,15 @@ def load_checklist(file_path: Path) -> list[dict]:
             )
 
     return checklist
+
+def get_requirement_by_id( checklist: list[dict], requirement_id: str) -> dict:
+    """
+    Return one checklist requirement by its ID.
+    """
+    for requirement in checklist:
+        if requirement["id"] == requirement_id:
+            return requirement
+
+    raise ValueError(
+        f"Requirement not found: {requirement_id}"
+    )

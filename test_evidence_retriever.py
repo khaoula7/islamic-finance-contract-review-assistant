@@ -1,9 +1,12 @@
 from pathlib import Path
-from checklist_loader import load_checklist
 from document_loader import process_contract
 from evidence_retriever import (
     retrieve_best_clause,
     retrieve_top_clauses,
+)
+from checklist_loader import (
+    get_requirement_by_id,
+    load_checklist,
 )
 
 
@@ -14,18 +17,6 @@ CONTRACT_PATH = Path(
 CHECKLIST_PATH = Path(
     "data/murabaha_checklist.json"
 )
-
-def find_requirement(checklist: list[dict], requirement_id: str) -> dict:
-    """
-    Find one requirement by its ID.
-    """
-    for requirement in checklist:
-        if requirement["id"] == requirement_id:
-            return requirement
-
-    raise ValueError(
-        f"Requirement not found: {requirement_id}"
-    )
 
 def main():
     contract = process_contract(CONTRACT_PATH)
@@ -55,7 +46,7 @@ def main():
         print(f"Evidence: {clause['text']}")
 
     #Multi-clause requirement
-    mur_05 = find_requirement(checklist=checklist, requirement_id="MUR-05")
+    mur_05 = get_requirement_by_id(checklist=checklist, requirement_id="MUR-05")
 
     results = retrieve_top_clauses(requirement=mur_05, clauses=contract["clauses"], top_k=2)
     
