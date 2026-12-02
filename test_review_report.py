@@ -7,13 +7,10 @@ from checklist_loader import (
     load_checklist,
 )
 from document_loader import process_contract
-from evidence_retriever import retrieve_top_clauses
-from review_engine import classify_requirement
+
 from review_report import build_review_report
-from semantic_retriever import (
-    retrieve_semantic_clauses,
-    load_embedding_model,
-)
+from semantic_retriever import load_embedding_model
+from review_pipeline import review_requirement
 
 
 BASE_DIR = Path(__file__).parent
@@ -45,13 +42,14 @@ def main():
 
     requirement = get_requirement_by_id( checklist=checklist, requirement_id="MUR-04")
 
-    keyword_results = retrieve_top_clauses(requirement=requirement, clauses=contract["clauses"], top_k=2)
+    review_result = review_requirement(
+        requirement=requirement,
+        clauses=contract["clauses"],
+        model=model,
+        top_k=2,
+    )
 
-    semantic_results = retrieve_semantic_clauses(requirement=requirement, clauses=contract["clauses"], model=model, top_k=2)
-
-    candidate_clauses = merge_candidates(keyword_results=keyword_results, semantic_results=semantic_results)
-
-    classification = classify_requirement(requirement=requirement, candidate_clauses=candidate_clauses)
+    classification = review_result["classification"]
 
     report = build_review_report(contract=contract, contract_type=CONTRACT_TYPE,  requirement_results=[classification])
 

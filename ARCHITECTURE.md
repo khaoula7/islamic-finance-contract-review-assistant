@@ -80,3 +80,28 @@ missing information, and cases requiring professional review.
 - Keyword retrieval does not understand meaning or negation.
 - Checklist requirements have not been presented as an official
   Shariah compliance standard.
+
+## Week 2 Review Pipeline
+
+The current review pipeline processes one checklist requirement through four stages:
+
+1. Keyword retrieval identifies clauses containing configured terms.
+2. Semantic retrieval ranks clauses by meaning similarity.
+3. Candidate merging combines results and removes duplicate clauses.
+4. Evidence classification determines whether the retrieved text contains sufficient evidence.
+
+The `review_pipeline.py` module coordinates these stages.
+
+The pipeline returns both the final classification and intermediate retrieval results so that decisions remain inspectable.
+
+## Current Scope
+
+The evidence classifier currently supports MUR-04, which checks whether the Murabaha profit or its calculation method is explicitly disclosed.
+
+The current system does not:
+
+- issue a final Shariah ruling;
+- confirm that contractual statements occurred operationally;
+- support all five checklist requirements yet;
+- automatically identify the contract type;
+- guarantee performance on real banking documents.

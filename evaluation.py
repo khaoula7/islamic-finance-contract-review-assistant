@@ -7,9 +7,10 @@ from checklist_loader import (
     load_checklist,
 )
 from document_loader import process_contract
-from evidence_retriever import retrieve_top_clauses
-from review_engine import classify_requirement, merge_candidates
-from semantic_retriever import retrieve_semantic_clauses
+
+from review_pipeline import review_requirement
+
+
 
 
 BASE_DIR = Path(__file__).parent
@@ -49,34 +50,21 @@ TEST_CASES = [
     },
 ]
 
-def evaluate_case( test_case: dict, requirement: dict, model: SentenceTransformer) -> dict:
+def evaluate_case(test_case: dict, requirement: dict, model: SentenceTransformer) -> dict:
     """
     Run retrieval and classification for one contract.
     """
+
     contract = process_contract(test_case["contract_path"])
 
-    keyword_results = retrieve_top_clauses(
-        requirement=requirement,
-        clauses=contract["clauses"],
-        top_k=2,
-    )
-
-    semantic_results = retrieve_semantic_clauses(
+    review_result = review_requirement(
         requirement=requirement,
         clauses=contract["clauses"],
         model=model,
         top_k=2,
     )
 
-    candidate_clauses = merge_candidates(
-        keyword_results=keyword_results,
-        semantic_results=semantic_results,
-    )
-
-    classification = classify_requirement(
-        requirement=requirement,
-        candidate_clauses=candidate_clauses,
-    )
+    classification = review_result["classification"]
 
     actual_status = classification["status"]
     expected_status = test_case["expected_status"]
