@@ -1,0 +1,26 @@
+{
+  "document_id": "MUR-COMPLETE-001",
+  "source": "murabaha_complete.txt",
+  "contract_type": "murabaha",
+  "summary": {
+    "total_requirements": 1,
+    "evidence_found": 1,
+    "evidence_missing": 0,
+    "requires_review": 0
+  },
+  "requirements": [
+    {
+      "requirement_id": "MUR-04",
+      "title": "Profit or markup disclosed",
+      "status": "evidence_found",
+      "reason": "The contract discloses the Murabaha profit amount or calculation method.",
+      "evidence": [
+        {
+          "clause_id": "4",
+          "clause_title": "Original Cost and Profit",
+          "text": "The Bank disclosed a Murabaha profit of AED 10,000 to the Customer."
+        }
+      ]
+    }
+  ]
+}
