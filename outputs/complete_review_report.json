@@ -4,16 +4,20 @@
   "contract_type": "murabaha",
   "summary": {
     "total_requirements": 1,
-    "evidence_found": 1,
-    "evidence_missing": 0,
-    "requires_review": 0
+    "sufficient": 1,
+    "missing": 0,
+    "ambiguous": 0,
+    "no_action": 1,
+    "request_information": 0,
+    "human_review": 0
   },
   "requirements": [
     {
       "requirement_id": "MUR-04",
       "title": "Profit or markup disclosed",
-      "status": "evidence_found",
-      "reason": "The contract discloses the Murabaha profit amount or calculation method.",
+      "evidence_status": "sufficient",
+      "recommended_action": "no_action",
+      "reason": "The Murabaha profit amount or calculation method is explicitly disclosed.",
       "evidence": [
         {
           "clause_id": "4",

@@ -50,7 +50,8 @@ missing information, and cases requiring professional review.
 ### Future `review_engine.py`
 
 - Evaluates whether retrieved evidence satisfies a requirement.
-- Produces evidence_found, evidence_missing, or requires_review.
+- Assesses evidence as sufficient, missing, or ambiguous.
+- Recommends no_action, request_information, or human_review.
 - Does not issue a final Shariah ruling.
 
 ### Future `evaluation.py`

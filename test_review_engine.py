@@ -25,19 +25,22 @@ TEST_CASES = [
         "contract_path": Path(
             "sample_contracts/murabaha_complete.txt"
         ),
-        "expected_status": "evidence_found",
+        "expected_evidence_status": "sufficient",
+        "expected_action": "no_action",
     },
     {
         "contract_path": Path(
             "sample_contracts/murabaha_incomplete.txt"
         ),
-        "expected_status": "evidence_missing",
+        "expected_evidence_status": "missing",
+        "expected_action": "request_information",
     },
     {
         "contract_path": Path(
             "sample_contracts/murabaha_ambiguous.txt"
         ),
-        "expected_status": "evidence_missing",
+        "expected_evidence_status": "ambiguous",
+        "expected_action": "human_review",
     },
 ]
 
@@ -83,17 +86,56 @@ def main():
             candidate_clauses=candidates,
         )
 
-        actual_status = review_result["status"]
-        expected_status = test_case[
-            "expected_status"
+        # Actual results produced by the classifier
+        actual_evidence_status = review_result[
+            "evidence_status"
+        ]
+        actual_action = review_result[
+            "recommended_action"
         ]
 
-        print("\n" + "=" * 70)
-        print(
-            f"Document: {contract['document_id']}"
+        # Expected results defined in TEST_CASES
+        expected_evidence_status = test_case[
+            "expected_evidence_status"
+        ]
+        expected_action = test_case[
+            "expected_action"
+        ]
+
+        # Test the two result dimensions separately
+        status_passed = (
+            actual_evidence_status
+            == expected_evidence_status
         )
-        print(f"Expected: {expected_status}")
-        print(f"Actual: {actual_status}")
+
+        action_passed = (
+            actual_action == expected_action
+        )
+
+        # The complete test passes only when both are correct
+        test_passed = status_passed and action_passed
+
+        print("\n" + "=" * 70)
+        print(f"Document: {contract['document_id']}")
+
+        print(
+            f"Expected evidence status: "
+            f"{expected_evidence_status}"
+        )
+        print(
+            f"Actual evidence status: "
+            f"{actual_evidence_status}"
+        )
+
+        print(
+            f"Expected action: "
+            f"{expected_action}"
+        )
+        print(
+            f"Actual action: "
+            f"{actual_action}"
+        )
+
         print(f"Reason: {review_result['reason']}")
 
         print("Evidence:")
@@ -106,13 +148,25 @@ def main():
                     f"{evidence['text']}"
                 )
         else:
-            print("  No sufficient evidence found.")
+            print("  No relevant evidence found.")
 
-        if actual_status == expected_status:
+        if test_passed:
             passed_tests += 1
             print("Result: PASS")
         else:
             print("Result: FAIL")
+
+            if not status_passed:
+                print(
+                    "  Failure reason: "
+                    "evidence status does not match."
+                )
+
+            if not action_passed:
+                print(
+                    "  Failure reason: "
+                    "recommended action does not match."
+                )
 
     print("\n" + "=" * 70)
     print(
@@ -122,6 +176,8 @@ def main():
 
     assert passed_tests == len(TEST_CASES)
 
+    print("\nAll MUR-04 classification checks passed.")
+    
 
 if __name__ == "__main__":
     main()

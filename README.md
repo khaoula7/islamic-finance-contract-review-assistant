@@ -26,10 +26,15 @@ Shariah compliance standard.
 
 The planned review output uses three statuses:
 
-- `evidence_found`: sufficient supporting information was identified
-- `evidence_missing`: required information is absent or insufficient
-- `requires_review`: relevant information exists, but professional or
-  external verification is required
+- `sufficient`: the reviewed document contains sufficiently clear evidence
+- `missing`: the required evidence was not found
+- `ambiguous`: relevant evidence exists but is incomplete or unclear
+
+Each result also includes a recommended workflow action:
+
+- `no_action`: no follow-up is required for this preliminary check
+- `request_information`: missing information should be requested
+- `human_review`: professional interpretation is required
 
 ## Test Contracts
 

@@ -4,7 +4,8 @@
   "expected_results": [
     {
       "requirement_id": "MUR-01",
-      "expected_status": "requires_review",
+      "expected_evidence_status": "ambiguous",
+      "expected_action": "human_review",
       "expected_clause": "Clause 2",
       "evidence_keywords": [
         "industrial equipment",
@@ -14,7 +15,8 @@
     },
     {
       "requirement_id": "MUR-02",
-      "expected_status": "requires_review",
+      "expected_evidence_status": "ambiguous",
+      "expected_action": "human_review",
       "expected_clause": "Clause 3",
       "evidence_keywords": [
         "will arrange the purchase",
@@ -30,7 +32,8 @@
     },
     {
       "requirement_id": "MUR-03",
-      "expected_status": "evidence_found",
+      "expected_evidence_status": "sufficient",
+      "expected_action": "no_action",
       "expected_clause": "Clause 4",
       "evidence_keywords": [
         "original cost",
@@ -39,16 +42,18 @@
     },
     {
       "requirement_id": "MUR-04",
-      "expected_status": "evidence_missing",
+      "expected_evidence_status": "ambiguous",
+      "expected_action": "human_review",
       "expected_clause": "Clause 4",
       "evidence_keywords": [
         "agreed Murabaha profit"
       ],
-      "reason": "Profit is mentioned, but its amount or calculation method is not disclosed."
+      "reason": "Murabaha profit is mentioned, but its amount or calculation method is not disclosed clearly enough to determine whether the requirement is satisfied."
     },
     {
       "requirement_id": "MUR-05",
-      "expected_status": "evidence_missing",
+      "expected_evidence_status": "missing",
+      "expected_action": "request_information",
       "expected_clause": "Clause 5",
       "evidence_keywords": [
         "final sale price",

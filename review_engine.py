@@ -20,6 +20,18 @@ CALCULATION_TERMS = (
     "%",
 )
 
+VALID_EVIDENCE_STATUSES = {
+    "sufficient",
+    "missing",
+    "ambiguous",
+}
+
+STATUS_ACTION_MAP = {
+    "sufficient": "no_action",
+    "missing": "request_information",
+    "ambiguous": "human_review",
+}
+
 
 def merge_candidates(keyword_results: list[dict], semantic_results: list[dict]) -> list[dict]:
     """
@@ -48,15 +60,24 @@ def split_into_sentences(text: str) -> list[str]:
         text.strip(),
     )
 
-def classify_profit_disclosure( requirement: dict, candidate_clauses: list[dict]) -> dict:
+def classify_profit_disclosure(requirement: dict, candidate_clauses: list[dict]) -> dict:
     """
-    Determine whether the profit or markup is disclosed.
+    Classify whether the Murabaha profit disclosure evidence is
+    sufficient, missing, or ambiguous.
 
-    A sufficient disclosure must contain:
-    - a profit or markup term; and
-    - a monetary amount or calculation method.
+    Sufficient:
+        Profit is connected to an explicit amount or a clear
+        calculation method.
+
+    Ambiguous:
+        Profit is mentioned, but no clear amount or calculation
+        method is provided.
+
+    Missing:
+        No relevant profit disclosure is found.
     """
     relevant_evidence = []
+    sufficient_evidence = []
 
     for clause in candidate_clauses:
         sentences = split_into_sentences(clause["text"])
@@ -64,67 +85,72 @@ def classify_profit_disclosure( requirement: dict, candidate_clauses: list[dict]
         for sentence in sentences:
             sentence_lower = sentence.lower()
 
-            mentions_profit = any(
+            has_profit_term = any(
                 term in sentence_lower
                 for term in PROFIT_TERMS
             )
 
-            if not mentions_profit:
+            if not has_profit_term:
                 continue
 
+            # A profit-related sentence was found.
             relevant_evidence.append(
                 {
                     "clause_id": clause["clause_id"],
                     "clause_title": clause["title"],
-                    "text": sentence,
+                    "text": sentence.strip(),
                 }
             )
 
-            contains_amount = bool(
+            has_money_amount = bool(
                 MONEY_PATTERN.search(sentence)
             )
 
-            contains_calculation = any(
+            has_calculation_method = any(
                 term in sentence_lower
                 for term in CALCULATION_TERMS
             )
 
-            if contains_amount or contains_calculation:
-                return {
-                    "requirement_id": requirement["id"],
-                    "title": requirement["title"],
-                    "status": "evidence_found",
-                    "reason": (
-                        "The contract discloses the "
-                        "Murabaha profit amount or "
-                        "calculation method."
-                    ),
-                    "evidence": relevant_evidence,
-                }
+            if has_money_amount or has_calculation_method:
+                sufficient_evidence.append(
+                    {
+                        "clause_id": clause["clause_id"],
+                        "clause_title": clause["title"],
+                        "text": sentence.strip(),
+                    }
+                )
+
+    if sufficient_evidence:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="sufficient",
+            reason=(
+                "The Murabaha profit amount or calculation "
+                "method is explicitly disclosed."
+            ),
+            evidence=sufficient_evidence,
+        )
 
     if relevant_evidence:
-        return {
-            "requirement_id": requirement["id"],
-            "title": requirement["title"],
-            "status": "evidence_missing",
-            "reason": (
-                "The contract mentions profit or markup, "
-                "but does not disclose its amount or "
-                "calculation method."
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="ambiguous",
+            reason=(
+                "Murabaha profit is mentioned, but the amount "
+                "or calculation method is not sufficiently clear."
             ),
-            "evidence": relevant_evidence,
-        }
+            evidence=relevant_evidence,
+        )
 
-    return {
-        "requirement_id": requirement["id"],
-        "title": requirement["title"],
-        "status": "evidence_missing",
-        "reason": (
-            "No clause disclosing the Murabaha profit "
-            "or markup was found."
+    return build_classification_result(
+        requirement=requirement,
+        evidence_status="missing",
+        reason=(
+            "No Murabaha profit amount or calculation method "
+            "was found in the reviewed clauses."
         ),
-        "evidence": [],
-    }
+        evidence=[],
+    )
 
 def classify_requirement(requirement: dict, candidate_clauses: list[dict]) -> dict:
     """
@@ -140,3 +166,21 @@ def classify_requirement(requirement: dict, candidate_clauses: list[dict]) -> di
         f"No classifier implemented for "
         f"{requirement['id']}."
     )
+
+def build_classification_result(requirement: dict, evidence_status: str, reason: str, evidence: list[dict]) -> dict:
+    """
+    Helper Function to Build a consistent evidence-classification result.
+    """
+    if evidence_status not in VALID_EVIDENCE_STATUSES:
+        raise ValueError(
+            f"Invalid evidence status: {evidence_status}"
+        )
+
+    return {
+        "requirement_id": requirement["id"],
+        "title": requirement["title"],
+        "evidence_status": evidence_status,
+        "recommended_action": STATUS_ACTION_MAP[evidence_status],
+        "reason": reason,
+        "evidence": evidence,
+    }

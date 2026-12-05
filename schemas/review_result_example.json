@@ -2,7 +2,8 @@
   "document_id": "murabaha_contract_001",
   "requirement_id": "MUR-02",
   "title": "Seller acquisition and ownership",
-  "status": "requires_review",
+  "evidence_status": "ambiguous",
+  "recommended_action": "human_review",
   "reason": "The contract states that the bank is the seller, but it does not provide evidence showing when the bank acquired the asset.",
   "evidence": [
     {

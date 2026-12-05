@@ -59,7 +59,8 @@ def main():
     assert report["source"] == "murabaha_complete.txt"
     assert report["contract_type"] == "murabaha"
     assert report["summary"]["total_requirements"] == 1
-    assert report["summary"]["evidence_found"] == 1
+    assert report["summary"]["sufficient"] == 1
+    assert report["summary"]["no_action"] == 1
     assert report["requirements"][0]["requirement_id"] == "MUR-04"
 
     print("\nAll structured report checks passed.")

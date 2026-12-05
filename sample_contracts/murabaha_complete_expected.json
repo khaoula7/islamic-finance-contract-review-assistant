@@ -4,7 +4,8 @@
   "expected_results": [
     {
       "requirement_id": "MUR-01",
-      "expected_status": "evidence_found",
+      "expected_evidence_status": "sufficient",
+      "expected_action": "no_action",
       "expected_clause": "Clause 2",
       "evidence_keywords": [
         "Model ZX-200 industrial packaging machine",
@@ -13,7 +14,8 @@
     },
     {
       "requirement_id": "MUR-02",
-      "expected_status": "requires_review",
+      "expected_evidence_status": "ambiguous",
+      "expected_action": "human_review",
       "expected_clause": "Clause 3",
       "evidence_keywords": [
         "purchased the asset",
@@ -29,7 +31,8 @@
     },
     {
       "requirement_id": "MUR-03",
-      "expected_status": "evidence_found",
+      "expected_evidence_status": "sufficient",
+      "expected_action": "no_action",
       "expected_clause": "Clause 4",
       "evidence_keywords": [
         "original purchase cost",
@@ -38,7 +41,8 @@
     },
     {
       "requirement_id": "MUR-04",
-      "expected_status": "evidence_found",
+      "expected_evidence_status": "sufficient",
+      "expected_action": "no_action",
       "expected_clause": "Clause 4",
       "evidence_keywords": [
         "Murabaha profit",
@@ -47,7 +51,8 @@
     },
     {
       "requirement_id": "MUR-05",
-      "expected_status": "evidence_found",
+      "expected_evidence_status": "sufficient",
+      "expected_action": "no_action",
       "expected_clause": "Clause 5 and Clause 6",
       "evidence_keywords": [
         "AED 110,000",
