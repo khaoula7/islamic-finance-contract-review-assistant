@@ -1,6 +1,5 @@
 import re
 
-
 MONEY_PATTERN = re.compile(
     r"\bAED\s*[\d,]+(?:\.\d{1,2})?\b",
     flags=re.IGNORECASE,
@@ -31,6 +30,25 @@ STATUS_ACTION_MAP = {
     "missing": "request_information",
     "ambiguous": "human_review",
 }
+
+ASSET_TERMS = [
+    "asset",
+    "equipment",
+    "machine",
+    "vehicle",
+    "property",
+    "goods",
+]
+
+MODEL_PATTERN = re.compile(
+    r"\bmodel\s+[A-Z0-9-]+\b",
+    flags=re.IGNORECASE,
+)
+
+SERIAL_NUMBER_PATTERN = re.compile(
+    r"\bserial\s+(?:number|no\.?)\s*[:#-]?\s*[A-Z0-9-]+\b",
+    flags=re.IGNORECASE,
+)
 
 
 def merge_candidates(keyword_results: list[dict], semantic_results: list[dict]) -> list[dict]:
@@ -152,21 +170,107 @@ def classify_profit_disclosure(requirement: dict, candidate_clauses: list[dict])
         evidence=[],
     )
 
+def classify_asset_identification(requirement: dict, candidate_clauses: list[dict]) -> dict:
+    """
+    Classify whether the financed asset is clearly identified.
+    Sufficient:
+        An asset description contains a model number or
+        serial number.
+    Ambiguous:
+        An asset is mentioned, but it is described only
+        in general terms.
+    Missing:
+        No relevant asset description is found.
+    """
+    relevant_evidence = []
+    sufficient_evidence = []
+
+    for clause in candidate_clauses:
+        clause_text = clause["text"]
+        clause_text_lower = clause_text.lower()
+
+        has_asset_term = any(
+            term in clause_text_lower
+            for term in ASSET_TERMS
+        )
+
+        if not has_asset_term:
+            continue
+
+        evidence = {
+            "clause_id": clause["clause_id"],
+            "clause_title": clause["title"],
+            "text": clause_text,
+        }
+
+        relevant_evidence.append(evidence)
+
+        has_model = bool(
+            MODEL_PATTERN.search(clause_text)
+        )
+
+        has_serial_number = bool(
+            SERIAL_NUMBER_PATTERN.search(clause_text)
+        )
+
+        if has_model or has_serial_number:
+            sufficient_evidence.append(evidence)
+
+    if sufficient_evidence:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="sufficient",
+            reason=(
+                "The financed asset is specifically identified "
+                "by a model number or serial number."
+            ),
+            evidence=sufficient_evidence,
+        )
+
+    if relevant_evidence:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="ambiguous",
+            reason=(
+                "An asset is mentioned, but the description "
+                "does not contain a sufficiently specific "
+                "model or serial number."
+            ),
+            evidence=relevant_evidence,
+        )
+
+    return build_classification_result(
+        requirement=requirement,
+        evidence_status="missing",
+        reason=(
+            "No sufficiently relevant asset description was "
+            "found in the reviewed clauses."
+        ),
+        evidence=[],
+    )
+
 def classify_requirement(requirement: dict, candidate_clauses: list[dict]) -> dict:
     """
-    Classify evidence for one checklist requirement.
+    Route each requirement to its dedicated classifier.
     """
-    if requirement["id"] == "MUR-04":
+    requirement_id = requirement["id"]
+
+    if requirement_id == "MUR-01":
+        return classify_asset_identification(
+            requirement=requirement,
+            candidate_clauses=candidate_clauses,
+        )
+
+    if requirement_id == "MUR-04":
         return classify_profit_disclosure(
             requirement=requirement,
             candidate_clauses=candidate_clauses,
         )
 
     raise NotImplementedError(
-        f"No classifier implemented for "
-        f"{requirement['id']}."
+        f"No classifier implemented for {requirement_id}"
     )
-
+    
 def build_classification_result(requirement: dict, evidence_status: str, reason: str, evidence: list[dict]) -> dict:
     """
     Helper Function to Build a consistent evidence-classification result.
