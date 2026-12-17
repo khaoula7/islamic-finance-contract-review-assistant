@@ -1,5 +1,16 @@
 import re
+VALID_EVIDENCE_STATUSES = {
+    "sufficient",
+    "missing",
+    "ambiguous",
+}
 
+STATUS_ACTION_MAP = {
+    "sufficient": "no_action",
+    "missing": "request_information",
+    "ambiguous": "human_review",
+}
+#MUR-04
 PROFIT_TERMS = (
     "profit",
     "markup",
@@ -13,19 +24,7 @@ CALCULATION_TERMS = (
     "percentage",
     "%",
 )
-
-VALID_EVIDENCE_STATUSES = {
-    "sufficient",
-    "missing",
-    "ambiguous",
-}
-
-STATUS_ACTION_MAP = {
-    "sufficient": "no_action",
-    "missing": "request_information",
-    "ambiguous": "human_review",
-}
-
+#MUR-01
 ASSET_TERMS = [
     "asset",
     "equipment",
@@ -34,7 +33,7 @@ ASSET_TERMS = [
     "property",
     "goods",
 ]
-
+#MUR-02
 OWNERSHIP_TERMS = [
     "ownership",
     "possession",
@@ -43,7 +42,6 @@ OWNERSHIP_TERMS = [
     "acquired",
     "acquisition",
 ]
-
 COMPLETED_OWNERSHIP_TERMS = [
     "purchased the asset",
     "acquired ownership",
@@ -51,13 +49,19 @@ COMPLETED_OWNERSHIP_TERMS = [
     "took possession",
     "obtained ownership",
 ]
-
 FUTURE_OWNERSHIP_TERMS = [
     "will purchase",
     "will arrange the purchase",
     "shall purchase",
     "intends to purchase",
     "will acquire",
+]
+#MUR-03
+COST_TERMS = [
+    "original cost",
+    "original purchase cost",
+    "purchase cost",
+    "acquisition cost",
 ]
 
 MONEY_PATTERN = re.compile(
@@ -371,6 +375,85 @@ def classify_ownership_and_possession(requirement: dict, candidate_clauses: list
         evidence=relevant_evidence,
     )
 
+def classify_original_cost_disclosure(requirement: dict, candidate_clauses: list[dict]) -> dict:
+    """
+    MUR-03
+    Classify whether the Bank's original purchase cost is disclosed.
+
+    Sufficient:
+        An original-cost term and a monetary amount occur in the same sentence.
+
+    Ambiguous:
+        Original cost is mentioned, but no usable amount is provided.
+
+    Missing:
+        No original-cost disclosure is found.
+    """
+    relevant_evidence = []
+    sufficient_evidence = []
+
+    for clause in candidate_clauses:
+        # We go sentence by sentence to make sure the amount is in the same sentence as original-cost term
+        sentences = split_into_sentences(clause["text"])
+
+        for sentence in sentences:
+            sentence_lower = sentence.lower()
+
+            has_cost_term = any(
+                term in sentence_lower
+                for term in COST_TERMS
+            )
+
+            if not has_cost_term:
+                continue
+
+            evidence = {
+                "clause_id": clause["clause_id"],
+                "clause_title": clause["title"],
+                "text": sentence.strip(),
+            }
+
+            relevant_evidence.append(evidence)
+
+            has_money_amount = bool(
+                MONEY_PATTERN.search(sentence)
+            )
+
+            if has_money_amount:
+                sufficient_evidence.append(evidence)
+
+    if sufficient_evidence:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="sufficient",
+            reason=(
+                "The Bank's original purchase cost is "
+                "explicitly disclosed with a monetary amount."
+            ),
+            evidence=sufficient_evidence,
+        )
+
+    if relevant_evidence:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="ambiguous",
+            reason=(
+                "The original purchase cost is mentioned, "
+                "but no clear monetary amount is provided."
+            ),
+            evidence=relevant_evidence,
+        )
+
+    return build_classification_result(
+        requirement=requirement,
+        evidence_status="missing",
+        reason=(
+            "The Bank's original purchase cost is not "
+            "disclosed in the reviewed clauses."
+        ),
+        evidence=[],
+    )
+
 def classify_requirement(requirement: dict, candidate_clauses: list[dict]) -> dict:
     """
     Route each requirement to its dedicated classifier.
@@ -385,6 +468,12 @@ def classify_requirement(requirement: dict, candidate_clauses: list[dict]) -> di
 
     if requirement_id == "MUR-02":
         return classify_ownership_and_possession(
+            requirement=requirement,
+            candidate_clauses=candidate_clauses,
+        )
+
+    if requirement_id == "MUR-03":
+        return classify_original_cost_disclosure(
             requirement=requirement,
             candidate_clauses=candidate_clauses,
         )
