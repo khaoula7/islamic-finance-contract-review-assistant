@@ -1,10 +1,5 @@
 import re
 
-MONEY_PATTERN = re.compile(
-    r"\bAED\s*[\d,]+(?:\.\d{1,2})?\b",
-    flags=re.IGNORECASE,
-)
-
 PROFIT_TERMS = (
     "profit",
     "markup",
@@ -39,6 +34,36 @@ ASSET_TERMS = [
     "property",
     "goods",
 ]
+
+OWNERSHIP_TERMS = [
+    "ownership",
+    "possession",
+    "purchased",
+    "purchase",
+    "acquired",
+    "acquisition",
+]
+
+COMPLETED_OWNERSHIP_TERMS = [
+    "purchased the asset",
+    "acquired ownership",
+    "acquired possession",
+    "took possession",
+    "obtained ownership",
+]
+
+FUTURE_OWNERSHIP_TERMS = [
+    "will purchase",
+    "will arrange the purchase",
+    "shall purchase",
+    "intends to purchase",
+    "will acquire",
+]
+
+MONEY_PATTERN = re.compile(
+    r"\bAED\s*[\d,]+(?:\.\d{1,2})?\b",
+    flags=re.IGNORECASE,
+)
 
 MODEL_PATTERN = re.compile(
     r"\bmodel\s+[A-Z0-9-]+\b",
@@ -249,6 +274,103 @@ def classify_asset_identification(requirement: dict, candidate_clauses: list[dic
         evidence=[],
     )
 
+def classify_ownership_and_possession(requirement: dict, candidate_clauses: list[dict]) -> dict:
+    """
+    MUR-02
+    Classify evidence that the Bank acquired ownership or possession before selling the asset.
+
+    Ambiguous:
+        Relevant wording exists, but it describes either an intended future action or an unverified contractual claim.
+
+    Missing:
+        No ownership, acquisition, or possession evidence is found.
+
+    This classifier does not return 'sufficient' because the contract alone cannot prove that ownership and possession
+    occurred operationally.
+    """
+    relevant_evidence = []
+    has_completed_statement = False
+    has_future_statement = False
+
+    for clause in candidate_clauses:
+        clause_text = clause["text"]
+        clause_text_lower = clause_text.lower()
+
+        has_ownership_term = any(
+            term in clause_text_lower
+            for term in OWNERSHIP_TERMS
+        )
+
+        if not has_ownership_term:
+            continue
+
+        relevant_evidence.append(
+            {
+                "clause_id": clause["clause_id"],
+                "clause_title": clause["title"],
+                "text": clause_text,
+            }
+        )
+
+        if any(
+            term in clause_text_lower
+            for term in COMPLETED_OWNERSHIP_TERMS
+        ):
+            has_completed_statement = True
+
+        if any(
+            term in clause_text_lower
+            for term in FUTURE_OWNERSHIP_TERMS
+        ):
+            has_future_statement = True
+
+    if not relevant_evidence:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="missing",
+            reason=(
+                "The contract does not describe the Bank "
+                "acquiring ownership or possession before "
+                "selling the asset."
+            ),
+            evidence=[],
+        )
+
+    if has_future_statement:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="ambiguous",
+            reason=(
+                "The contract describes an intended acquisition, "
+                "but it does not confirm that the Bank acquired "
+                "ownership and possession before the sale."
+            ),
+            evidence=relevant_evidence,
+        )
+
+    if has_completed_statement:
+        return build_classification_result(
+            requirement=requirement,
+            evidence_status="ambiguous",
+            reason=(
+                "The contract states that the Bank acquired the "
+                "asset, but external documents are required to "
+                "verify ownership and possession in practice."
+            ),
+            evidence=relevant_evidence,
+        )
+
+    return build_classification_result(
+        requirement=requirement,
+        evidence_status="ambiguous",
+        reason=(
+            "Ownership or possession is mentioned, but the "
+            "wording is not sufficiently clear to confirm the "
+            "required transaction sequence."
+        ),
+        evidence=relevant_evidence,
+    )
+
 def classify_requirement(requirement: dict, candidate_clauses: list[dict]) -> dict:
     """
     Route each requirement to its dedicated classifier.
@@ -257,6 +379,12 @@ def classify_requirement(requirement: dict, candidate_clauses: list[dict]) -> di
 
     if requirement_id == "MUR-01":
         return classify_asset_identification(
+            requirement=requirement,
+            candidate_clauses=candidate_clauses,
+        )
+
+    if requirement_id == "MUR-02":
+        return classify_ownership_and_possession(
             requirement=requirement,
             candidate_clauses=candidate_clauses,
         )
